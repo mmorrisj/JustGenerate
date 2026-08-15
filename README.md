@@ -25,8 +25,6 @@ tokens, so they stay in sync.
 
 ## Deploying
 
-### GitHub Pages (configured)
-
 `.github/workflows/deploy-pages.yml` publishes the repo root on every push to
 `main`. To turn it on:
 
@@ -49,43 +47,19 @@ silently and "Enforce HTTPS" stays greyed out. Leave the records on DNS only.
 
 Note this repo must be **public** for Pages to serve it on a free account.
 
-### Bluehost (alternative)
+## Email
 
-To deploy to existing Bluehost hosting instead, delete `CNAME` and replace the
-Pages workflow with:
+Pages serves static files only — it cannot receive or send mail, so
+`hello@aionbuilt.com` needs to come from somewhere else.
 
-```yaml
-name: Deploy site to Bluehost
+Use **Cloudflare Email Routing** (free): in the Cloudflare dashboard, pick the
+domain, open **Email → Email Routing**, and add a rule forwarding
+`hello@aionbuilt.com` to your personal inbox. It writes the required MX records
+itself. Verify the destination address when the confirmation mail arrives, or
+the route stays inactive.
 
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+That covers receiving. To *send* from the address, add it to Gmail as a send-as
+account — which needs an SMTP relay, either Google Workspace (~$7/user/mo) or
+the existing Bluehost account, whose cPanel provides SMTP credentials.
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          local-dir: ./
-          server-dir: public_html/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/README.md
-```
-
-Add `FTP_SERVER`, `FTP_USERNAME`, and `FTP_PASSWORD` under
-**Settings → Secrets and variables → Actions**, using a dedicated FTP account
-from cPanel rather than the main login. Then point Cloudflare at the Bluehost
-IP with an `A` record on the apex, again **DNS only** — cPanel's AutoSSL fails
-behind the proxy for the same reason GitHub's does.
-
-The tradeoff: Bluehost includes mailboxes for `hello@aionbuilt.com`, which Pages
-cannot do. On Pages, use Cloudflare Email Routing (free) to forward to Gmail.
+Forwarding alone is fine to start; replies just come from your personal address.
